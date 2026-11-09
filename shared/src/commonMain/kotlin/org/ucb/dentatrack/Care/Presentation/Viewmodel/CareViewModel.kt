@@ -18,6 +18,7 @@ import org.ucb.dentatrack.TreatmentPlan.Domain.Model.TreatmentStepStatus
 import org.ucb.dentatrack.Appointments.Domain.UseCase.GetAppointmentsUseCase
 import org.ucb.dentatrack.Appointments.Domain.Model.Appointment
 import org.ucb.dentatrack.Appointments.Domain.Model.AppointmentStatus
+import org.ucb.dentatrack.Care.Domain.Reminder.CareReminderScheduler
 
 class CareViewModel(
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
@@ -25,7 +26,8 @@ class CareViewModel(
     private val saveCareItemUseCase: SaveCareItemUseCase,
     private val setCareCompletedUseCase: SetCareCompletedUseCase,
     private val getTreatmentPlanUseCase: GetTreatmentPlanUseCase,
-    private val getAppointmentsUseCase: GetAppointmentsUseCase
+    private val getAppointmentsUseCase: GetAppointmentsUseCase,
+    private val careReminderScheduler: CareReminderScheduler
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CareState())
@@ -66,7 +68,13 @@ class CareViewModel(
                     event.completed
                 )
             }
+            is CareEvent.ReminderChanged -> {
+                changeReminder(event.enabled)
+            }
 
+            CareEvent.TestReminderClicked -> {
+                testReminder()
+            }
             CareEvent.AddClicked -> {
                 addCareItem()
             }
@@ -148,6 +156,17 @@ class CareViewModel(
                         items = items,
                         currentTreatment = currentTreatment,
                         nextAppointment = nextAppointment,
+
+                        remindersSupported =
+                            careReminderScheduler.isSupported(),
+
+                        notificationsAllowed =
+                            careReminderScheduler.canNotify(),
+
+                        remindersEnabled =
+                            careReminderScheduler.isEnabled(userId),
+
+                        reminderMessage = null,
                         isLoading = false
                     )
                 }
@@ -261,6 +280,80 @@ class CareViewModel(
                         error = "No se pudo actualizar el cumplimiento"
                     )
                 }
+            }
+        }
+    }
+    private fun changeReminder(enabled: Boolean) {
+
+        val userId = state.value.userId ?: return
+
+        try {
+            if (!careReminderScheduler.isSupported()) {
+                _state.update {
+                    it.copy(
+                        reminderMessage =
+                            "Recordatorios no disponibles en esta plataforma"
+                    )
+                }
+                return
+            }
+
+            careReminderScheduler.setEnabled(
+                userId = userId,
+                enabled = enabled
+            )
+
+            _state.update {
+                it.copy(
+                    remindersEnabled = enabled,
+                    notificationsAllowed =
+                        careReminderScheduler.canNotify(),
+                    reminderMessage =
+                        if (enabled) {
+                            "Recordatorio diario activado"
+                        } else {
+                            "Recordatorio diario desactivado"
+                        }
+                )
+            }
+
+        } catch (e: Exception) {
+
+            _state.update {
+                it.copy(
+                    remindersEnabled =
+                        careReminderScheduler.isEnabled(userId),
+                    notificationsAllowed =
+                        careReminderScheduler.canNotify(),
+                    reminderMessage =
+                        e.message ?: "No se pudo cambiar el recordatorio"
+                )
+            }
+        }
+    }
+
+    private fun testReminder() {
+
+        val userId = state.value.userId ?: return
+
+        try {
+            careReminderScheduler.scheduleTest(userId)
+
+            _state.update {
+                it.copy(
+                    reminderMessage =
+                        "Prueba programada. Si quedan indicaciones " +
+                                "pendientes, recibirás un aviso."
+                )
+            }
+
+        } catch (e: Exception) {
+
+            _state.update {
+                it.copy(
+                    reminderMessage =
+                        e.message ?: "No se pudo programar la prueba"
+                )
             }
         }
     }

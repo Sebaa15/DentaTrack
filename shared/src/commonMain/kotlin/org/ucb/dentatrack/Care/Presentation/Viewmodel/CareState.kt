@@ -17,7 +17,11 @@ data class CareState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val error: String? = null,
-    val message: String? = null
+    val message: String? = null,
+    val remindersSupported: Boolean = false,
+    val notificationsAllowed: Boolean = false,
+    val remindersEnabled: Boolean = false,
+    val reminderMessage: String? = null
 ) {
     val completedCount: Int
         get() = items.count { it.completedToday }

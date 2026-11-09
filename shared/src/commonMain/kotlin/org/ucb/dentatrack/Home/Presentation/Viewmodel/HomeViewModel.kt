@@ -1,5 +1,6 @@
 package org.ucb.dentatrack.Home.Presentation.Viewmodel
 
+import org.ucb.dentatrack.Care.Platform.todayLocalDate
 import org.ucb.dentatrack.Appointments.Domain.Model.Appointment
 import org.ucb.dentatrack.Appointments.Domain.Model.AppointmentStatus
 import org.ucb.dentatrack.Appointments.Domain.UseCase.GetAppointmentsUseCase
@@ -134,9 +135,12 @@ class HomeViewModel(
                 try {
                     val appointments = getAppointmentsUseCase(userId)
 
+                    val today = todayLocalDate()
+
                     nextAppointment = appointments
                         .filter {
-                            it.status == AppointmentStatus.SCHEDULED
+                            it.status == AppointmentStatus.SCHEDULED &&
+                                    it.date >= today
                         }
                         .minWithOrNull(
                             compareBy<Appointment> { it.date }

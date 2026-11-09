@@ -20,7 +20,9 @@ fun CareContent(
     onTitleChanged: (String) -> Unit,
     onNoteChanged: (String) -> Unit,
     onAdd: () -> Unit,
-    onCheckedChanged: (Int, Boolean) -> Unit
+    onCheckedChanged: (Int, Boolean) -> Unit,
+    onReminderChanged: (Boolean) -> Unit,
+    onTestReminder: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -262,23 +264,85 @@ fun CareContent(
                 )
             }
 
-            // Recordatorios: fase posterior
             Card(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement =
-                        Arrangement.spacedBy(8.dp)
+                        Arrangement.spacedBy(12.dp)
                 ) {
+
                     Text(
-                        text = "Recordatorios",
+                        text = "Recordatorios diarios",
                         style = MaterialTheme.typography.titleMedium
                     )
-                    Text(
-                        text = "Los recordatorios automáticos " +
-                                "se configurarán en una próxima etapa."
-                    )
+
+                    if (!state.remindersSupported) {
+
+                        Text(
+                            text = "Los recordatorios locales " +
+                                    "todavía no están disponibles en iOS."
+                        )
+
+                    } else {
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+
+                            Column(
+                                modifier = Modifier.weight(1f)
+                            ) {
+
+                                Text("Recordar mis cuidados")
+
+                                Text(
+                                    text = "Aviso diario aproximado " +
+                                            "a partir de las 20:00",
+                                    style =
+                                        MaterialTheme.typography.bodySmall
+                                )
+                            }
+
+                            Switch(
+                                checked = state.remindersEnabled,
+                                enabled = state.notificationsAllowed,
+                                onCheckedChange = onReminderChanged
+                            )
+                        }
+
+                        if (!state.notificationsAllowed) {
+
+                            Text(
+                                text = "Necesitas habilitar las " +
+                                        "notificaciones de DentaTrack " +
+                                        "en los ajustes del dispositivo.",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        if (state.remindersEnabled) {
+
+                            OutlinedButton(
+                                onClick = onTestReminder,
+                                enabled = !state.isSaving,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Probar notificación ahora")
+                            }
+                        }
+                    }
+
+                    state.reminderMessage?.let { message ->
+
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
         }

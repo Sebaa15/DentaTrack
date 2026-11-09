@@ -22,4 +22,9 @@ sealed interface CareEvent {
 
     data object AddClicked : CareEvent
     data object BackClicked : CareEvent
+    data class ReminderChanged(
+        val enabled: Boolean
+    ) : CareEvent
+
+    data object TestReminderClicked : CareEvent
 }

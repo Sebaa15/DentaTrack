@@ -1,5 +1,11 @@
 package org.ucb.dentatrack.Odontogram.Presentation.Composable
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,12 +51,15 @@ fun OdontogramContent(
     onTreatmentChanged: (String) -> Unit,
     onSaveTooth: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(colors.background)
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
 
         Row(
@@ -67,208 +76,300 @@ fun OdontogramContent(
         }
 
         Text(
-            text = "Selecciona una pieza dental para consultar su estado",
-            style = MaterialTheme.typography.bodyMedium
+            text = "Selecciona una pieza dental para consultar su estado.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant
         )
 
         if (state.isLoading) {
+
             CircularProgressIndicator()
+
         } else {
 
-            // Odontograma
+            // Representación de las 32 piezas
             Card(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp)
             ) {
                 Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement =
+                        Arrangement.spacedBy(12.dp)
                 ) {
 
                     Text(
                         text = "Arcada superior",
-                        style = MaterialTheme.typography.titleSmall
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant
                     )
 
-                    // Ambas arcadas comparten el desplazamiento
-                    // horizontal para mantener la alineación.
+                    // Ambas arcadas usan el mismo scroll
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                         verticalArrangement =
-                            Arrangement.spacedBy(16.dp)
+                            Arrangement.spacedBy(12.dp)
                     ) {
 
                         ToothRow(
                             numbers = UPPER_TOOTH_NUMBERS,
                             state = state,
+                            lower = false,
                             onToothSelected = onToothSelected
+                        )
+
+                        HorizontalDivider(
+                            color = colors.outlineVariant
                         )
 
                         ToothRow(
                             numbers = LOWER_TOOTH_NUMBERS,
                             state = state,
+                            lower = true,
                             onToothSelected = onToothSelected
                         )
                     }
 
                     Text(
                         text = "Arcada inferior",
-                        style = MaterialTheme.typography.titleSmall
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant
                     )
 
                     Text(
-                        text = "Desliza horizontalmente para ver todas las piezas",
+                        text = "Desliza horizontalmente para consultar todas las piezas.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.onSurfaceVariant
                     )
                 }
             }
 
-            // Leyenda
+            // Leyenda de estados
             Card(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement =
+                        Arrangement.spacedBy(12.dp)
                 ) {
+
                     Text(
                         text = "Estados dentales",
                         style = MaterialTheme.typography.titleMedium
                     )
 
-                    ToothLegend(
-                        ToothStatus.HEALTHY,
-                        "Saludable"
-                    )
-                    ToothLegend(
-                        ToothStatus.OBSERVATION,
-                        "En observación"
-                    )
-                    ToothLegend(
-                        ToothStatus.IN_TREATMENT,
-                        "En tratamiento"
-                    )
-                    ToothLegend(
-                        ToothStatus.COMPLETED,
-                        "Tratamiento finalizado"
-                    )
-                    ToothLegend(
-                        ToothStatus.MISSING,
-                        "Pieza ausente"
-                    )
-                    ToothLegend(
-                        ToothStatus.UNREGISTERED,
-                        "Sin registro"
-                    )
+                    Row(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement =
+                                Arrangement.spacedBy(10.dp)
+                        ) {
+                            ToothLegend(
+                                ToothStatus.HEALTHY,
+                                "Saludable"
+                            )
+
+                            ToothLegend(
+                                ToothStatus.IN_TREATMENT,
+                                "En tratamiento"
+                            )
+
+                            ToothLegend(
+                                ToothStatus.MISSING,
+                                "Pieza ausente"
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement =
+                                Arrangement.spacedBy(10.dp)
+                        ) {
+                            ToothLegend(
+                                ToothStatus.OBSERVATION,
+                                "En observación"
+                            )
+
+                            ToothLegend(
+                                ToothStatus.COMPLETED,
+                                "Finalizado"
+                            )
+
+                            ToothLegend(
+                                ToothStatus.UNREGISTERED,
+                                "Sin registro"
+                            )
+                        }
+                    }
                 }
             }
 
-            // Información de la pieza seleccionada
+            // Pieza seleccionada
             state.selectedTooth?.let { tooth ->
 
+                var showEditor by remember(tooth.number) {
+                    mutableStateOf(false)
+                }
+
                 Card(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = colors.primaryContainer
+                    )
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement =
-                            Arrangement.spacedBy(8.dp)
+                            Arrangement.spacedBy(10.dp)
                     ) {
 
                         Text(
                             text = "Pieza ${tooth.number}",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onPrimaryContainer
                         )
 
                         Text(
-                            text = "Estado: ${statusText(tooth.status)}"
+                            text = statusText(tooth.status),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.onPrimaryContainer
                         )
-
-                        tooth.treatment?.let { treatment ->
-                            Text(
-                                text = "Tratamiento: $treatment"
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
 
                         Text(
-                            text = "Actualizar estado",
-                            style = MaterialTheme.typography.titleSmall
+                            text = tooth.treatment
+                                ?.takeIf { it.isNotBlank() }
+                                ?: "Sin observaciones registradas",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onPrimaryContainer
                         )
 
-                        val statuses = listOf(
-                            ToothStatus.HEALTHY to "Saludable",
-                            ToothStatus.OBSERVATION to "En observación",
-                            ToothStatus.IN_TREATMENT to "En tratamiento",
-                            ToothStatus.COMPLETED to "Finalizado",
-                            ToothStatus.MISSING to "Pieza ausente"
-                        )
-
-                        statuses.forEach { (status, label) ->
-
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .clickable(
-                                        enabled = !state.isSaving
-                                    ) {
-                                        onStatusChanged(status)
-                                    },
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-
-                                RadioButton(
-                                    selected = state.editingStatus == status,
-                                    onClick = null,
-                                    enabled = !state.isSaving
-                                )
-
-                                Text(text = label)
-                            }
-                        }
-
-                        Spacer(Modifier.height(12.dp))
-
-                        MainTextField(
-                            value = state.editingTreatment,
-                            onValueChange = onTreatmentChanged,
-                            label = "Tratamiento u observación"
-                        )
-
-                        Spacer(Modifier.height(12.dp))
-
-                        Button(
-                            onClick = onSaveTooth,
-                            enabled = state.editingStatus != null &&
-                                    !state.isSaving &&
-                                    !state.isSyncing,
-                            modifier = Modifier.fillMaxWidth()
+                        Row(
+                            horizontalArrangement =
+                                Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                if (state.isSaving)
-                                    "Guardando..."
-                                else
-                                    "Guardar cambios"
-                            )
+
+                            OutlinedButton(
+                                onClick = {
+                                    showEditor = !showEditor
+                                },
+                                enabled = !state.isSaving,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    if (showEditor)
+                                        "Cerrar edición"
+                                    else
+                                        "Editar pieza"
+                                )
+                            }
+
+                            if (
+                                state.treatmentDetailEnabled &&
+                                tooth.status != ToothStatus.UNREGISTERED
+                            ) {
+                                Button(
+                                    onClick = onViewTreatment,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text("Ver detalle")
+                                }
+                            }
                         }
 
                         state.saveMessage?.let { message ->
                             Text(
                                 text = message,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onPrimaryContainer
                             )
                         }
-                        if (
-                            state.treatmentDetailEnabled &&
-                            tooth.status != ToothStatus.UNREGISTERED
+                    }
+                }
+
+                // El formulario aparece al pulsar Editar
+                if (showEditor) {
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement =
+                                Arrangement.spacedBy(12.dp)
                         ) {
+
+                            Text(
+                                text = "Editar pieza ${tooth.number}",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            val statuses = listOf(
+                                ToothStatus.HEALTHY to "Saludable",
+                                ToothStatus.OBSERVATION to "En observación",
+                                ToothStatus.IN_TREATMENT to "En tratamiento",
+                                ToothStatus.COMPLETED to "Finalizado",
+                                ToothStatus.MISSING to "Pieza ausente"
+                            )
+
+                            statuses.forEach { (status, label) ->
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .clickable(
+                                            enabled = !state.isSaving
+                                        ) {
+                                            onStatusChanged(status)
+                                        },
+                                    verticalAlignment =
+                                        Alignment.CenterVertically
+                                ) {
+
+                                    RadioButton(
+                                        selected =
+                                            state.editingStatus == status,
+                                        onClick = null,
+                                        enabled = !state.isSaving
+                                    )
+
+                                    Text(label)
+                                }
+                            }
+
+                            MainTextField(
+                                value = state.editingTreatment,
+                                onValueChange = onTreatmentChanged,
+                                label = "Tratamiento u observación"
+                            )
+
                             Button(
-                                onClick = onViewTreatment
+                                onClick = onSaveTooth,
+                                enabled =
+                                    state.editingStatus != null &&
+                                            !state.isSaving &&
+                                            !state.isSyncing,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Ver detalle")
+                                Text(
+                                    if (state.isSaving)
+                                        "Guardando..."
+                                    else
+                                        "Guardar cambios"
+                                )
                             }
                         }
                     }
@@ -276,10 +377,17 @@ fun OdontogramContent(
             }
         }
 
-        // Acciones existentes de Firebase
+        HorizontalDivider()
+
+        // Funciones anteriores: se conservan
+        Text(
+            text = "Herramientas",
+            style = MaterialTheme.typography.titleMedium
+        )
+
         Button(
             onClick = onSync,
-            enabled = !state.isSyncing,
+            enabled = !state.isSyncing && !state.isSaving,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
@@ -292,14 +400,17 @@ fun OdontogramContent(
 
         OutlinedButton(
             onClick = onRestore,
-            enabled = !state.isSyncing,
+            enabled = !state.isSyncing && !state.isSaving,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Recuperar desde Firestore")
         }
 
-        state.syncMessage?.let {
-            Text(text = it)
+        state.syncMessage?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
 
         TextButton(onClick = onSettings) {
@@ -316,17 +427,23 @@ fun OdontogramContent(
         }
     }
 }
-
 @Composable
 private fun ToothRow(
     numbers: List<Int>,
     state: OdontogramState,
+    lower: Boolean,
     onToothSelected: (Int) -> Unit
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement =
+            Arrangement.spacedBy(3.dp)
     ) {
-        numbers.forEach { number ->
+        numbers.forEachIndexed { index, number ->
+
+            // Separación central de los cuadrantes
+            if (index == 8) {
+                Spacer(Modifier.width(10.dp))
+            }
 
             val tooth = state.teeth.find {
                 it.number == number
@@ -335,6 +452,7 @@ private fun ToothRow(
             if (tooth != null) {
                 ToothItem(
                     tooth = tooth,
+                    lower = lower,
                     selected =
                         state.selectedTooth?.number == number,
                     onClick = {
@@ -349,21 +467,31 @@ private fun ToothRow(
 @Composable
 private fun ToothItem(
     tooth: Tooth,
+    lower: Boolean,
     selected: Boolean,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(10.dp)
 
     Column(
         modifier = Modifier
             .width(48.dp)
-            .heightIn(min = 64.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .heightIn(min = 62.dp)
+            .clip(shape)
             .background(
                 if (selected)
                     colors.primaryContainer
                 else
                     colors.surface
+            )
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected)
+                    colors.primary
+                else
+                    colors.outlineVariant,
+                shape = shape
             )
             .clickable(onClick = onClick)
             .semantics(mergeDescendants = true) {
@@ -373,36 +501,57 @@ private fun ToothItem(
             }
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        verticalArrangement = Arrangement.Center
     ) {
 
+        // En el Figma, los números inferiores
+        // se dibujan encima de las piezas.
+        if (lower) {
+            Text(
+                text = tooth.number.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected)
+                    colors.primary
+                else
+                    colors.onSurface
+            )
+        }
+
         ToothShape(
-            status = tooth.status
+            status = tooth.status,
+            lower = lower
         )
 
-        Text(
-            text = tooth.number.toString(),
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected)
-                colors.primary
-            else
-                colors.onSurface
-        )
+        // Números de arcada superior, debajo
+        if (!lower) {
+            Text(
+                text = tooth.number.toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected)
+                    colors.primary
+                else
+                    colors.onSurface
+            )
+        }
     }
 }
-
 @Composable
 private fun ToothShape(
-    status: ToothStatus
+    status: ToothStatus,
+    lower: Boolean
 ) {
-    val colors = MaterialTheme.colorScheme
     val fillColor = toothColor(status)
-    val strokeColor = colors.outline
+    val strokeColor = MaterialTheme.colorScheme.outline
+
     Canvas(
-        modifier = Modifier.size(
-            width = 26.dp,
-            height = 29.dp
-        )
+        modifier = Modifier
+            .size(
+                width = 26.dp,
+                height = 29.dp
+            )
+            .graphicsLayer {
+                scaleY = if (lower) -1f else 1f
+            }
     ) {
         val toothPath = Path().apply {
 
@@ -467,9 +616,9 @@ private fun ToothLegend(
                 .clip(CircleShape)
                 .background(toothColor(status))
                 .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.outline,
-                    CircleShape
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outline,
+                    shape = CircleShape
                 )
         )
 
@@ -487,11 +636,21 @@ private fun toothColor(
     val colors = MaterialTheme.colorScheme
 
     return when (status) {
-        ToothStatus.HEALTHY -> colors.surface
-        ToothStatus.OBSERVATION -> colors.tertiaryContainer
-        ToothStatus.IN_TREATMENT -> colors.error
-        ToothStatus.COMPLETED -> colors.primary
-        ToothStatus.MISSING -> colors.outlineVariant
+        ToothStatus.HEALTHY ->
+            colors.surface
+
+        ToothStatus.OBSERVATION ->
+            colors.tertiaryContainer
+
+        ToothStatus.IN_TREATMENT ->
+            colors.error
+
+        ToothStatus.COMPLETED ->
+            colors.primary
+
+        ToothStatus.MISSING ->
+            colors.outlineVariant
+
         ToothStatus.UNREGISTERED ->
             colors.surfaceVariant.copy(alpha = 0.45f)
     }

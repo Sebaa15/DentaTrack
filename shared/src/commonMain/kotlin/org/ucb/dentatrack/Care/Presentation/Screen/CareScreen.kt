@@ -70,6 +70,17 @@ fun CareScreen(
                     completed = completed
                 )
             )
-        }
+        },
+        onReminderChanged = { enabled ->
+            viewModel.emitEvent(
+                CareEvent.ReminderChanged(enabled)
+            )
+        },
+
+        onTestReminder = {
+            viewModel.emitEvent(
+                CareEvent.TestReminderClicked
+            )
+        },
     )
 }
