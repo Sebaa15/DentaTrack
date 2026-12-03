@@ -23,7 +23,8 @@ fun initKoinAndroid(
             androidDatabaseModule,
             androidFirebaseModule,
             androidGrpcModule,
-            androidWorkModule
+            androidWorkModule,
+            androidAiModule
         )
     }
 }

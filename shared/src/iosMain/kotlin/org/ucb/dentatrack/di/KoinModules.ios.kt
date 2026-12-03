@@ -10,7 +10,8 @@ fun initKoinIos() {
 
         modules(
             iosDatabaseModule,
-            iosWorkModule
+            iosWorkModule,
+            iosAiModule
         )
     }
 }

@@ -72,6 +72,21 @@ fun TreatmentPlanScreen(
             viewModel.emitEvent(
                 TreatmentPlanEvent.SaveClicked
             )
+        },
+        onAiTokenChanged = {
+            viewModel.emitEvent(
+                TreatmentPlanEvent.AiTokenChanged(it)
+            )
+        },
+        onExplainWithAi = {
+            viewModel.emitEvent(
+                TreatmentPlanEvent.ExplainWithAiClicked
+            )
+        },
+        onLoadDemoPlan = {
+            viewModel.emitEvent(
+                TreatmentPlanEvent.LoadDemoPlanClicked
+            )
         }
     )
 }

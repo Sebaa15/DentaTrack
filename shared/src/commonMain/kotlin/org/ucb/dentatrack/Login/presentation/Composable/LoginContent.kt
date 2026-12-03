@@ -1,30 +1,26 @@
 package org.ucb.dentatrack.Login.presentation.Composable
 
-import edu.ucb.ds.components.fields.MainTextField
-import androidx.compose.ui.text.input.KeyboardType
-import org.jetbrains.compose.resources.stringResource
-import edu.ucb.ds.components.buttons.MainButton
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+
+import androidx.compose.material3.*
+
 import androidx.compose.runtime.Composable
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+
+import edu.ucb.ds.components.buttons.MainButton
+import edu.ucb.ds.components.fields.MainTextField
+
 import org.ucb.dentatrack.Login.presentation.Viewmodel.LoginEvent
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import dentatrack.shared.generated.resources.Res
-import dentatrack.shared.generated.resources.login_button
 import org.ucb.dentatrack.Login.presentation.Viewmodel.LoginState
 
 @Composable
@@ -35,87 +31,167 @@ fun LoginContent(
     onSettings: () -> Unit
 ) {
 
+    val colors = MaterialTheme.colorScheme
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+            .background(colors.background)
+            .imePadding()
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
-        Text(
-            text = "LOGIN",
-            style = MaterialTheme.typography.headlineMedium
-        )
+        // CABECERA
 
-        Spacer(
-            modifier = Modifier.height(8.dp)
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.inverseSurface)
+                .padding(
+                    horizontal = 24.dp,
+                    vertical = 34.dp
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
 
-        Text(
-            text = "DentaTrack"
-        )
+            Surface(
+                color = colors.primary,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.size(70.dp)
+            ) {
 
-        Spacer(
-            modifier = Modifier.height(32.dp)
-        )
+                Box(
+                    contentAlignment = Alignment.Center
+                ) {
 
-        MainTextField(
-            value = state.email,
-            onValueChange = {
-                onEvent(LoginEvent.EmailChanged(it))
-            },
-            label = "Correo electrónico",
-            keyboardType = KeyboardType.Email
-        )
+                    Text(
+                        text = "D",
+                        color = colors.onPrimary,
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
 
-        Spacer(
-            modifier = Modifier.height(16.dp)
-        )
-
-        MainTextField(
-            value = state.password,
-            onValueChange = {
-                onEvent(LoginEvent.PasswordChanged(it))
-            },
-            label = "Contraseña",
-            isPassword = true
-        )
-
-        if (state.error != null) {
-
-            Spacer(
-                modifier = Modifier.height(8.dp)
+            Text(
+                text = "DentaTrack",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = colors.inverseOnSurface
             )
 
             Text(
-                text = state.error
+                text = "Tu salud dental, siempre contigo",
+                color = colors.inverseOnSurface.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
             )
         }
 
-        Spacer(
-            modifier = Modifier.height(24.dp)
-        )
+        // FORMULARIO
 
-        MainButton(
-            text = stringResource(
-                Res.string.login_button
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(
+                topStart = 30.dp,
+                topEnd = 30.dp
             ),
-            onClick = {
-                onEvent(LoginEvent.LoginClicked)
-            }
-        )
-        Spacer(
-            modifier = Modifier.height(8.dp)
-        )
-
-        TextButton(
-            onClick = onRegisterClick
+            color = colors.surface
         ) {
-            Text("Crear cuenta")
-        }
-        TextButton(onClick = onSettings) {
-            Text("Accesibilidad")
+
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.TopCenter
+            ) {
+
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 440.dp)
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = 24.dp,
+                            vertical = 28.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+
+                    Text(
+                        text = "Iniciar sesión",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = "Accede a tu información dental",
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    Spacer(Modifier.height(2.dp))
+
+                    MainTextField(
+                        value = state.email,
+                        onValueChange = {
+                            onEvent(LoginEvent.EmailChanged(it))
+                        },
+                        label = "Correo electrónico",
+                        keyboardType = KeyboardType.Email
+                    )
+
+                    MainTextField(
+                        value = state.password,
+                        onValueChange = {
+                            onEvent(LoginEvent.PasswordChanged(it))
+                        },
+                        label = "Contraseña",
+                        isPassword = true
+                    )
+
+                    state.error?.let { error ->
+
+                        Text(
+                            text = error,
+                            color = colors.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    if (state.isLoading) {
+
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+
+                    } else {
+
+                        MainButton(
+                            text = "Iniciar sesión",
+                            onClick = {
+                                onEvent(LoginEvent.LoginClicked)
+                            }
+                        )
+                    }
+
+                    TextButton(
+                        onClick = onRegisterClick,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("¿No tienes cuenta? Regístrate")
+                    }
+
+                    TextButton(
+                        onClick = onSettings,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Accesibilidad y apariencia")
+                    }
+                }
+            }
         }
     }
 }

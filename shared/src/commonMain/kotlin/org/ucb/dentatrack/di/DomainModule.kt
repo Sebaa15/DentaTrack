@@ -7,6 +7,7 @@ import org.koin.dsl.module
 import org.ucb.dentatrack.Appointments.Domain.UseCase.ChangeAppointmentStatusUseCase
 import org.ucb.dentatrack.Appointments.Domain.UseCase.GetAppointmentsUseCase
 import org.ucb.dentatrack.Appointments.Domain.UseCase.SaveAppointmentUseCase
+import org.ucb.dentatrack.ArtificialIntelligence.Domain.UseCase.ExplainTreatmentPlanUseCase
 import org.ucb.dentatrack.Care.Domain.UseCase.GetDailyCareUseCase
 import org.ucb.dentatrack.Care.Domain.UseCase.SaveCareItemUseCase
 import org.ucb.dentatrack.Care.Domain.UseCase.SetCareCompletedUseCase
@@ -47,4 +48,5 @@ val domainModule = module {
     singleOf(::GetDailyCareUseCase)
     singleOf(::SaveCareItemUseCase)
     singleOf(::SetCareCompletedUseCase)
+    singleOf(::ExplainTreatmentPlanUseCase)
 }

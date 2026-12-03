@@ -1,11 +1,15 @@
 package org.ucb.dentatrack.Appointments.Presentation.Composable
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 import edu.ucb.ds.components.fields.MainTextField
@@ -13,6 +17,8 @@ import edu.ucb.ds.components.fields.MainTextField
 import org.ucb.dentatrack.Appointments.Domain.Model.Appointment
 import org.ucb.dentatrack.Appointments.Domain.Model.AppointmentStatus
 import org.ucb.dentatrack.Appointments.Presentation.Viewmodel.AppointmentsState
+import org.ucb.dentatrack.ui.components.DentaTrackHeader
+import org.ucb.dentatrack.ui.components.DentaTrackSectionTitle
 
 @Composable
 fun AppointmentsContent(
@@ -30,82 +36,106 @@ fun AppointmentsContent(
     onDismissCancel: () -> Unit,
     onComplete: (Int) -> Unit
 ) {
+
+    val colors = MaterialTheme.colorScheme
+
+    var showForm by remember {
+        mutableStateOf(false)
+    }
+
+    val scroll = rememberScrollState()
+
+    LaunchedEffect(state.message) {
+        if (state.message == "Cita guardada correctamente") {
+            showForm = false
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .background(colors.background)
+            .imePadding()
+            .verticalScroll(scroll)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        TextButton(onClick = onBack) {
-            Text("Volver")
-        }
-
-        Text(
-            text = "Mis citas",
-            style = MaterialTheme.typography.headlineMedium
+        DentaTrackHeader(
+            title = "Mis citas",
+            onBack = onBack
         )
 
         if (state.isLoading) {
+
             CircularProgressIndicator()
 
         } else if (state.userId == null) {
+
             Text(
                 text = state.error ?: "Sesión no disponible",
-                color = MaterialTheme.colorScheme.error
+                color = colors.error
             )
 
         } else {
 
-            val scheduled = state.appointments.filter {
-                it.status == AppointmentStatus.SCHEDULED
-            }
+            val scheduled = state.appointments
+                .filter {
+                    it.status == AppointmentStatus.SCHEDULED
+                }
+                .sortedWith(
+                    compareBy<Appointment> { it.date }
+                        .thenBy { it.time }
+                )
 
-            val history = state.appointments.filter {
-                it.status != AppointmentStatus.SCHEDULED
-            }.reversed()
+            val history = state.appointments
+                .filter {
+                    it.status != AppointmentStatus.SCHEDULED
+                }
+                .sortedWith(
+                    compareByDescending<Appointment> { it.date }
+                        .thenByDescending { it.time }
+                )
 
-            Text(
-                text = "Próxima cita agendada",
-                style = MaterialTheme.typography.titleLarge
-            )
+            DentaTrackSectionTitle("PRÓXIMA CITA")
 
             if (scheduled.isEmpty()) {
 
                 Card(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp)
                 ) {
+
                     Text(
-                        text = "No tienes citas agendadas",
+                        text = "Todavía no tienes citas agendadas",
                         modifier = Modifier.padding(20.dp)
                     )
                 }
 
             } else {
 
+                val nextAppointment = scheduled.first()
+
                 AppointmentCard(
-                    appointment = scheduled.first(),
+                    appointment = nextAppointment,
                     highlighted = true,
                     enabled = !state.isSaving,
                     onEdit = {
-                        onEdit(scheduled.first().id)
+                        onEdit(nextAppointment.id)
+                        showForm = true
                     },
                     onCancel = {
-                        onCancel(scheduled.first().id)
+                        onCancel(nextAppointment.id)
                     },
                     onComplete = {
-                        onComplete(scheduled.first().id)
+                        onComplete(nextAppointment.id)
                     }
                 )
             }
 
             if (scheduled.size > 1) {
 
-                Text(
-                    text = "Otras citas agendadas",
-                    style = MaterialTheme.typography.titleMedium
-                )
+                DentaTrackSectionTitle("OTRAS CITAS AGENDADAS")
 
                 scheduled.drop(1).forEach { appointment ->
 
@@ -115,6 +145,7 @@ fun AppointmentsContent(
                         enabled = !state.isSaving,
                         onEdit = {
                             onEdit(appointment.id)
+                            showForm = true
                         },
                         onCancel = {
                             onCancel(appointment.id)
@@ -126,101 +157,140 @@ fun AppointmentsContent(
                 }
             }
 
-            HorizontalDivider()
-
-            Text(
-                text = if (state.editingId == 0)
-                    "Agendar nueva cita"
-                else
-                    "Reprogramar cita",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            MainTextField(
-                value = state.reason,
-                onValueChange = onReasonChanged,
-                label = "Motivo de la cita"
-            )
-
-            MainTextField(
-                value = state.doctor,
-                onValueChange = onDoctorChanged,
-                label = "Odontólogo"
-            )
-
-            MainTextField(
-                value = state.date,
-                onValueChange = onDateChanged,
-                label = "Fecha (AAAA-MM-DD)"
-            )
-
-            MainTextField(
-                value = state.time,
-                onValueChange = onTimeChanged,
-                label = "Hora (HH:mm)"
-            )
-
-            Text(
-                text = "Ejemplo de formato: 2026-11-24 y 16:30",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Button(
-                onClick = onSave,
-                enabled = !state.isSaving,
-                modifier = Modifier.fillMaxWidth()
+            OutlinedButton(
+                onClick = {
+                    onNew()
+                    showForm = !showForm
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
             ) {
+
                 Text(
-                    if (state.isSaving)
-                        "Guardando..."
-                    else if (state.editingId == 0)
-                        "Agendar cita"
+                    text = if (showForm)
+                        "Cerrar formulario"
                     else
-                        "Guardar reprogramación"
+                        "+ Agendar nueva cita"
                 )
             }
 
-            if (state.editingId != 0) {
-                OutlinedButton(
-                    onClick = onNew,
-                    enabled = !state.isSaving,
-                    modifier = Modifier.fillMaxWidth()
+            // FORMULARIO
+
+            if (showForm) {
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = colors.surface
+                    )
                 ) {
-                    Text("Cancelar edición")
+
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+
+                        Text(
+                            text = if (state.editingId == 0)
+                                "Agendar cita"
+                            else
+                                "Reprogramar cita",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        MainTextField(
+                            value = state.reason,
+                            onValueChange = onReasonChanged,
+                            label = "Motivo de la cita"
+                        )
+
+                        MainTextField(
+                            value = state.doctor,
+                            onValueChange = onDoctorChanged,
+                            label = "Odontólogo"
+                        )
+
+                        MainTextField(
+                            value = state.date,
+                            onValueChange = onDateChanged,
+                            label = "Fecha (AAAA-MM-DD)"
+                        )
+
+                        MainTextField(
+                            value = state.time,
+                            onValueChange = onTimeChanged,
+                            label = "Hora (HH:mm)"
+                        )
+
+                        Text(
+                            text = "Ejemplo: 2026-11-24 y 16:30",
+                            color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+
+                        Button(
+                            onClick = onSave,
+                            enabled = !state.isSaving,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+
+                            Text(
+                                text = when {
+                                    state.isSaving -> "Guardando..."
+                                    state.editingId == 0 -> "Guardar cita"
+                                    else -> "Guardar reprogramación"
+                                }
+                            )
+                        }
+
+                        if (state.editingId != 0) {
+
+                            TextButton(
+                                onClick = {
+                                    onNew()
+                                    showForm = false
+                                }
+                            ) {
+                                Text("Cancelar edición")
+                            }
+                        }
+                    }
                 }
             }
 
             state.error?.let {
-                Text(
-                    text = it,
-                    color = MaterialTheme.colorScheme.error
-                )
+                Text(it, color = colors.error)
             }
 
             state.message?.let {
-                Text(
-                    text = it,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Text(it, color = colors.primary)
             }
 
-            HorizontalDivider()
+            // HISTORIAL
 
-            Text(
-                text = "Historial",
-                style = MaterialTheme.typography.titleLarge
-            )
+            DentaTrackSectionTitle("HISTORIAL")
 
             if (history.isEmpty()) {
-                Text("Todavía no tienes citas en el historial")
-            }
 
-            history.forEach { appointment ->
-                AppointmentHistoryCard(appointment)
+                Text(
+                    text = "Aún no tienes citas en el historial",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+
+            } else {
+
+                history.forEach { appointment ->
+                    AppointmentHistoryCard(appointment)
+                }
             }
         }
     }
+
+    // CONFIRMACIÓN DE CANCELACIÓN
 
     if (state.pendingCancelId != null) {
 
@@ -230,9 +300,7 @@ fun AppointmentsContent(
                 Text("Cancelar cita")
             },
             text = {
-                Text(
-                    "¿Estás seguro de que deseas cancelar esta cita?"
-                )
+                Text("¿Estás seguro de que deseas cancelar esta cita?")
             },
             confirmButton = {
                 TextButton(onClick = onConfirmCancel) {
@@ -257,53 +325,108 @@ private fun AppointmentCard(
     onCancel: () -> Unit,
     onComplete: () -> Unit
 ) {
+
+    val colors = MaterialTheme.colorScheme
+
+    val textColor = if (highlighted) {
+        colors.inverseOnSurface
+    } else {
+        colors.onSurface
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (highlighted)
-                MaterialTheme.colorScheme.primaryContainer
+                colors.inverseSurface
             else
-                MaterialTheme.colorScheme.surfaceVariant
+                colors.surface
         )
     ) {
+
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+
+            if (highlighted) {
+
+                Text(
+                    text = "PRÓXIMA CITA",
+                    color = textColor.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+
+            Text(
+                text = "${appointment.date} · ${appointment.time}",
+                color = textColor,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
 
             Text(
                 text = appointment.reason,
+                color = textColor,
                 style = MaterialTheme.typography.titleMedium
             )
 
             Text(
-                text = "${appointment.date} · ${appointment.time}",
-                style = MaterialTheme.typography.titleSmall
-            )
-
-            Text(
                 text = appointment.doctor,
+                color = textColor.copy(alpha = 0.8f),
                 style = MaterialTheme.typography.bodyMedium
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth()
             ) {
 
-                OutlinedButton(
-                    onClick = onCancel,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Cancelar")
-                }
+                if (maxWidth < 345.dp) {
 
-                Button(
-                    onClick = onEdit,
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Reprogramar")
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+
+                        OutlinedButton(
+                            onClick = onCancel,
+                            enabled = enabled,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Cancelar")
+                        }
+
+                        Button(
+                            onClick = onEdit,
+                            enabled = enabled,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Reprogramar")
+                        }
+                    }
+
+                } else {
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+
+                        OutlinedButton(
+                            onClick = onCancel,
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Cancelar")
+                        }
+
+                        Button(
+                            onClick = onEdit,
+                            enabled = enabled,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Reprogramar")
+                        }
+                    }
                 }
             }
 
@@ -311,7 +434,14 @@ private fun AppointmentCard(
                 onClick = onComplete,
                 enabled = enabled
             ) {
-                Text("Marcar como realizada")
+
+                Text(
+                    text = "Marcar como realizada",
+                    color = if (highlighted)
+                        textColor
+                    else
+                        colors.primary
+                )
             }
         }
     }
@@ -321,38 +451,57 @@ private fun AppointmentCard(
 private fun AppointmentHistoryCard(
     appointment: Appointment
 ) {
-    val statusText = when (appointment.status) {
+
+    val colors = MaterialTheme.colorScheme
+
+    val status = when (appointment.status) {
         AppointmentStatus.COMPLETED -> "Realizada"
         AppointmentStatus.CANCELLED -> "Cancelada"
         AppointmentStatus.SCHEDULED -> "Agendada"
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = colors.surface
+        )
     ) {
+
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
 
-            Text(
-                text = appointment.reason,
-                style = MaterialTheme.typography.titleMedium
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                Text(
+                    text = appointment.reason,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Text(
+                    text = status,
+                    color = if (
+                        appointment.status == AppointmentStatus.CANCELLED
+                    ) colors.error else colors.primary,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
 
             Text(
-                text = "${appointment.date} · ${appointment.time}"
+                text = "${appointment.date} · ${appointment.time}",
+                color = colors.onSurfaceVariant
             )
 
             Text(
                 text = appointment.doctor,
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            Text(
-                text = statusText,
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelMedium
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant
             )
         }
     }

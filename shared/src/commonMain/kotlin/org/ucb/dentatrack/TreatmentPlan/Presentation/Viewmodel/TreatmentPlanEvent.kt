@@ -31,4 +31,10 @@ sealed interface TreatmentPlanEvent {
     data object NewClicked : TreatmentPlanEvent
     data object SaveClicked : TreatmentPlanEvent
     data object BackClicked : TreatmentPlanEvent
+    data class AiTokenChanged(
+        val value: String
+    ) : TreatmentPlanEvent
+
+    data object ExplainWithAiClicked : TreatmentPlanEvent
+    data object LoadDemoPlanClicked : TreatmentPlanEvent
 }

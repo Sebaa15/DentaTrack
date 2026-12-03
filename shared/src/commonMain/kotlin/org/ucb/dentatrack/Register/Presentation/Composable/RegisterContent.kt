@@ -1,27 +1,22 @@
 package org.ucb.dentatrack.Register.Presentation.Composable
 
-import edu.ucb.ds.components.fields.MainTextField
-import edu.ucb.ds.components.buttons.MainButton
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+
+import edu.ucb.ds.components.buttons.MainButton
+import edu.ucb.ds.components.fields.MainTextField
+
 import org.ucb.dentatrack.Register.Presentation.VIewmodel.RegisterState
-import androidx.compose.material3.TextButton
 
 @Composable
 fun RegisterContent(
@@ -34,98 +29,101 @@ fun RegisterContent(
     onBackToLogin: () -> Unit
 ) {
 
+    val colors = MaterialTheme.colorScheme
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(colors.background)
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        Text(
-            text = "DentaTrack",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(
-            modifier = Modifier.height(8.dp)
-        )
-
-        Text(
-            text = "Crear cuenta"
-        )
-
-        Spacer(
-            modifier = Modifier.height(24.dp)
-        )
-
-        MainTextField(
-            value = state.fullName,
-            onValueChange = onFullNameChanged,
-            label = "Nombre completo"
-        )
-
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
-
-        MainTextField(
-            value = state.email,
-            onValueChange = onEmailChanged,
-            label = "Correo electrónico",
-            keyboardType = KeyboardType.Email
-        )
-
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
-
-        MainTextField(
-            value = state.password,
-            onValueChange = onPasswordChanged,
-            label = "Contraseña",
-            isPassword = true
-        )
-
-        Spacer(
-            modifier = Modifier.height(12.dp)
-        )
-
-        MainTextField(
-            value = state.confirmPassword,
-            onValueChange = onConfirmPasswordChanged,
-            label = "Confirmar contraseña",
-            isPassword = true
-        )
-
-        state.error?.let { error ->
-
-            Spacer(
-                modifier = Modifier.height(8.dp)
-            )
-
-            Text(
-                text = error,
-                color = MaterialTheme.colorScheme.error
-            )
+        TextButton(
+            onClick = onBackToLogin,
+            modifier = Modifier.align(Alignment.Start)
+        ) {
+            Text("← Volver")
         }
 
-        Spacer(
-            modifier = Modifier.height(24.dp)
-        )
-
-        MainButton(
+        Text(
             text = "Crear cuenta",
-            onClick = onRegisterClick
-        )
-        Spacer(
-            modifier = Modifier.height(8.dp)
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold
         )
 
-        TextButton(
-            onClick = onBackToLogin
+        Text(
+            text = "Tu información dental, en un solo lugar",
+            color = colors.onSurfaceVariant
+        )
+
+        Card(
+            modifier = Modifier
+                .widthIn(max = 440.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = colors.surface
+            )
         ) {
-            Text("Ya tengo una cuenta")
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+
+                MainTextField(
+                    value = state.fullName,
+                    onValueChange = onFullNameChanged,
+                    label = "Nombre completo"
+                )
+
+                MainTextField(
+                    value = state.email,
+                    onValueChange = onEmailChanged,
+                    label = "Correo electrónico",
+                    keyboardType = KeyboardType.Email
+                )
+
+                MainTextField(
+                    value = state.password,
+                    onValueChange = onPasswordChanged,
+                    label = "Contraseña",
+                    isPassword = true
+                )
+
+                MainTextField(
+                    value = state.confirmPassword,
+                    onValueChange = onConfirmPasswordChanged,
+                    label = "Confirmar contraseña",
+                    isPassword = true
+                )
+
+                state.error?.let { error ->
+
+                    Text(
+                        text = error,
+                        color = colors.error
+                    )
+                }
+
+                MainButton(
+                    text = "Crear cuenta",
+                    onClick = onRegisterClick
+                )
+
+                TextButton(
+                    onClick = onBackToLogin,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Ya tengo una cuenta")
+                }
+            }
         }
     }
 }

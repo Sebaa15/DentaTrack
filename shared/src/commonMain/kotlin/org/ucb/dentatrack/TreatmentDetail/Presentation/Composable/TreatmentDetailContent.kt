@@ -2,23 +2,27 @@ package org.ucb.dentatrack.TreatmentDetail.Presentation.Composable
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 import edu.ucb.ds.components.buttons.MainButton
 
 import org.ucb.dentatrack.Odontogram.Domain.Model.ToothStatus
 import org.ucb.dentatrack.TreatmentDetail.Presentation.Viewmodel.TreatmentDetailState
+import org.ucb.dentatrack.ui.components.DentaTrackHeader
 
 @Composable
 fun TreatmentDetailContent(
     state: TreatmentDetailState,
     onBack: () -> Unit
 ) {
+
+    val colors = MaterialTheme.colorScheme
 
     Column(
         modifier = Modifier
@@ -28,13 +32,9 @@ fun TreatmentDetailContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
 
-        TextButton(onClick = onBack) {
-            Text("Volver")
-        }
-
-        Text(
-            text = "Detalle de pieza dental",
-            style = MaterialTheme.typography.headlineMedium
+        DentaTrackHeader(
+            title = "Detalle de pieza dental",
+            onBack = onBack
         )
 
         if (state.isLoading) {
@@ -45,7 +45,7 @@ fun TreatmentDetailContent(
 
             Text(
                 text = state.error,
-                color = MaterialTheme.colorScheme.error
+                color = colors.error
             )
 
         } else {
@@ -53,18 +53,22 @@ fun TreatmentDetailContent(
             state.tooth?.let { tooth ->
 
                 Card(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = colors.surface
+                    )
                 ) {
 
                     Column(
                         modifier = Modifier.padding(20.dp),
-                        verticalArrangement =
-                            Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
 
                         Text(
                             text = "Pieza ${tooth.number}",
-                            style = MaterialTheme.typography.headlineSmall
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
                         )
 
                         HorizontalDivider()
@@ -75,13 +79,14 @@ fun TreatmentDetailContent(
                         )
 
                         Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = MaterialTheme.shapes.medium
+                            color = colors.primaryContainer,
+                            shape = RoundedCornerShape(12.dp)
                         ) {
+
                             Text(
                                 text = getStatusText(tooth.status),
                                 modifier = Modifier.padding(12.dp),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = colors.onPrimaryContainer
                             )
                         }
 
@@ -102,9 +107,10 @@ fun TreatmentDetailContent(
                 }
 
                 Text(
-                    text = "La información corresponde al odontograma guardado del paciente.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "La información corresponde al odontograma " +
+                            "guardado del paciente.",
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
         }
@@ -121,11 +127,23 @@ private fun getStatusText(
 ): String {
 
     return when (status) {
-        ToothStatus.HEALTHY -> "Saludable"
-        ToothStatus.OBSERVATION -> "En observación"
-        ToothStatus.IN_TREATMENT -> "En tratamiento"
-        ToothStatus.COMPLETED -> "Tratamiento finalizado"
-        ToothStatus.MISSING -> "Pieza ausente"
-        ToothStatus.UNREGISTERED -> "Sin registro"
+
+        ToothStatus.HEALTHY ->
+            "Saludable"
+
+        ToothStatus.OBSERVATION ->
+            "En observación"
+
+        ToothStatus.IN_TREATMENT ->
+            "En tratamiento"
+
+        ToothStatus.COMPLETED ->
+            "Tratamiento finalizado"
+
+        ToothStatus.MISSING ->
+            "Pieza ausente"
+
+        ToothStatus.UNREGISTERED ->
+            "Sin registro"
     }
 }

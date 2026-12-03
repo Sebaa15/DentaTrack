@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 import edu.ucb.ds.components.cards.MainCard
+
 import org.ucb.dentatrack.Home.Presentation.Viewmodel.HomeState
 
 @Composable
@@ -27,6 +28,7 @@ fun HomeContent(
     onAppointmentsClick: () -> Unit,
     onCareClick: () -> Unit
 ) {
+
     val colors = MaterialTheme.colorScheme
 
     Column(
@@ -36,11 +38,13 @@ fun HomeContent(
             .verticalScroll(rememberScrollState())
     ) {
 
-        // Encabezado inspirado en Figma
+        // CABECERA
+
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = colors.inverseSurface
         ) {
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -53,29 +57,28 @@ fun HomeContent(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement =
-                        Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+
                     Text(
-                        text = "Bienvenido,",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "Buenos días,",
                         color = colors.inverseOnSurface.copy(
                             alpha = 0.75f
                         )
                     )
 
                     Text(
-                        text = state.userName
-                            .ifBlank { "DentaTrack" },
+                        text = state.userName.ifBlank {
+                            "DentaTrack"
+                        },
+                        color = colors.inverseOnSurface,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
-                        color = colors.inverseOnSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
 
-                // Avatar con inicial del paciente
                 Box(
                     modifier = Modifier
                         .size(46.dp)
@@ -83,22 +86,20 @@ fun HomeContent(
                         .background(colors.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
+
                     Text(
                         text = state.userName
                             .trim()
                             .take(1)
                             .uppercase()
                             .ifBlank { "D" },
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.onPrimaryContainer
+                        color = colors.onPrimaryContainer,
+                        style = MaterialTheme.typography.titleLarge
                     )
                 }
 
-                Spacer(Modifier.width(8.dp))
+                TextButton(onClick = onSettings) {
 
-                TextButton(
-                    onClick = onSettings
-                ) {
                     Text(
                         text = "Ajustes",
                         color = colors.inverseOnSurface
@@ -114,126 +115,176 @@ fun HomeContent(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
 
-            if (state.isLoading) {
+            when {
 
-                CircularProgressIndicator()
+                state.isLoading -> {
+                    CircularProgressIndicator()
+                }
 
-            } else if (state.error != null) {
-
-                Text(
-                    text = state.error,
-                    color = colors.error
-                )
-
-            } else {
-
-                // Próxima cita
-                NextAppointmentCard(
-                    state = state,
-                    onAppointmentsClick = onAppointmentsClick
-                )
-
-                // Progreso del tratamiento
-                TreatmentProgressCard(
-                    state = state,
-                    onPlanClick = onPlanClick
-                )
-
-                Text(
-                    text = "Accesos rápidos",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                // Primera fila
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement =
-                        Arrangement.spacedBy(12.dp)
-                ) {
-
-                    HomeActionCard(
-                        title = "Mi tratamiento",
-                        subtitle = "Ver progreso",
-                        symbol = "📋",
-                        modifier = Modifier.weight(1f),
-                        onClick = onPlanClick
-                    )
-
-                    HomeActionCard(
-                        title = "Odontograma",
-                        subtitle = "Mis piezas dentales",
-                        symbol = "🦷",
-                        modifier = Modifier.weight(1f),
-                        onClick = onOdontogramClick
+                state.error != null -> {
+                    Text(
+                        text = state.error,
+                        color = colors.error
                     )
                 }
 
-                // Segunda fila
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement =
-                        Arrangement.spacedBy(12.dp)
-                ) {
+                else -> {
 
-                    HomeActionCard(
-                        title = "Mis citas",
-                        subtitle = "Ver citas",
-                        symbol = "📅",
-                        modifier = Modifier.weight(1f),
-                        onClick = onAppointmentsClick
+                    NextAppointmentCard(
+                        state = state,
+                        onAppointmentsClick = onAppointmentsClick
                     )
 
-                    HomeActionCard(
-                        title = "Mis cuidados",
-                        subtitle = "Indicaciones",
-                        symbol = "✓",
-                        modifier = Modifier.weight(1f),
-                        onClick = onCareClick
+                    TreatmentProgressCard(
+                        state = state,
+                        onPlanClick = onPlanClick
                     )
-                }
 
-                // Recordatorio general
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = colors.surfaceVariant
+                    Text(
+                        text = "Accesos rápidos",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
                     )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalArrangement =
-                            Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top
+
+                    // DISTRIBUCIÓN ADAPTABLE
+
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxWidth()
                     ) {
 
-                        Text(
-                            text = "💡",
-                            style = MaterialTheme.typography.titleLarge
-                        )
+                        if (maxWidth < 360.dp) {
 
-                        Column(
-                            verticalArrangement =
-                                Arrangement.spacedBy(4.dp)
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+
+                                HomeActionCard(
+                                    title = "Mi tratamiento",
+                                    subtitle = "Ver progreso",
+                                    symbol = "📋",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = onPlanClick
+                                )
+
+                                HomeActionCard(
+                                    title = "Odontograma",
+                                    subtitle = "Mis piezas dentales",
+                                    symbol = "🦷",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = onOdontogramClick
+                                )
+
+                                HomeActionCard(
+                                    title = "Mis citas",
+                                    subtitle = "Ver citas",
+                                    symbol = "📅",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = onAppointmentsClick
+                                )
+
+                                HomeActionCard(
+                                    title = "Mis cuidados",
+                                    subtitle = "Indicaciones",
+                                    symbol = "✓",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = onCareClick
+                                )
+                            }
+
+                        } else {
+
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+
+                                Row(
+                                    horizontalArrangement =
+                                        Arrangement.spacedBy(12.dp)
+                                ) {
+
+                                    HomeActionCard(
+                                        title = "Mi tratamiento",
+                                        subtitle = "Ver progreso",
+                                        symbol = "📋",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = onPlanClick
+                                    )
+
+                                    HomeActionCard(
+                                        title = "Odontograma",
+                                        subtitle = "Mis piezas dentales",
+                                        symbol = "🦷",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = onOdontogramClick
+                                    )
+                                }
+
+                                Row(
+                                    horizontalArrangement =
+                                        Arrangement.spacedBy(12.dp)
+                                ) {
+
+                                    HomeActionCard(
+                                        title = "Mis citas",
+                                        subtitle = "Ver citas",
+                                        symbol = "📅",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = onAppointmentsClick
+                                    )
+
+                                    HomeActionCard(
+                                        title = "Mis cuidados",
+                                        subtitle = "Indicaciones",
+                                        symbol = "✓",
+                                        modifier = Modifier.weight(1f),
+                                        onClick = onCareClick
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // RECORDATORIO
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = colors.surfaceVariant
+                        )
+                    ) {
+
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalArrangement =
+                                Arrangement.spacedBy(12.dp)
                         ) {
 
                             Text(
-                                text = "Recordatorio",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
+                                text = "💡",
+                                style = MaterialTheme.typography.titleLarge
                             )
 
-                            Text(
-                                text = "Revisa tus indicaciones de cuidados " +
-                                        "y mantén al día tus próximas citas.",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-
-                            TextButton(
-                                onClick = onCareClick
+                            Column(
+                                verticalArrangement =
+                                    Arrangement.spacedBy(6.dp)
                             ) {
-                                Text("Ver mis cuidados")
+
+                                Text(
+                                    text = "Recordatorio",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Text(
+                                    text = "Revisa tus cuidados y mantén " +
+                                            "al día tus próximas citas.",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+
+                                TextButton(onClick = onCareClick) {
+                                    Text("Ver mis cuidados")
+                                }
                             }
                         }
                     }
@@ -248,6 +299,7 @@ private fun NextAppointmentCard(
     state: HomeState,
     onAppointmentsClick: () -> Unit
 ) {
+
     val colors = MaterialTheme.colorScheme
     val appointment = state.nextAppointment
 
@@ -258,16 +310,16 @@ private fun NextAppointmentCard(
             containerColor = colors.primary
         )
     ) {
+
         Column(
             modifier = Modifier.padding(18.dp),
-            verticalArrangement =
-                Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
             Text(
                 text = "Próxima cita",
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onPrimary.copy(alpha = 0.8f)
+                color = colors.onPrimary.copy(alpha = 0.8f),
+                style = MaterialTheme.typography.labelLarge
             )
 
             when {
@@ -284,8 +336,8 @@ private fun NextAppointmentCard(
 
                     Text(
                         text = "No tienes citas agendadas",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onPrimary
+                        color = colors.onPrimary,
+                        style = MaterialTheme.typography.titleMedium
                     )
 
                     Button(
@@ -302,38 +354,36 @@ private fun NextAppointmentCard(
                 else -> {
 
                     Text(
-                        text = "${appointment.date} · ${appointment.time}",
+                        text = "${formatAppointmentDate(appointment.date)} · ${appointment.time}",
+                        color = colors.onPrimary,
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onPrimary
+                        fontWeight = FontWeight.Bold
                     )
 
                     Text(
                         text = appointment.reason,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onPrimary
+                        color = colors.onPrimary,
+                        style = MaterialTheme.typography.titleMedium
                     )
 
                     Text(
                         text = appointment.doctor,
-                        style = MaterialTheme.typography.bodyMedium,
                         color = colors.onPrimary.copy(alpha = 0.85f)
                     )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement =
-                            Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
 
                         OutlinedButton(
                             onClick = onAppointmentsClick,
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = colors.onPrimary
-                            )
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Text("Ver detalle")
+                            Text(
+                                text = "Detalles",
+                                color = colors.onPrimary
+                            )
                         }
 
                         Button(
@@ -358,71 +408,63 @@ private fun TreatmentProgressCard(
     state: HomeState,
     onPlanClick: () -> Unit
 ) {
+
     val colors = MaterialTheme.colorScheme
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = colors.surface
+        )
     ) {
 
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement =
-                Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement =
-                    Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
 
                 Text(
                     text = "Progreso del tratamiento",
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
+                    fontWeight = FontWeight.SemiBold
                 )
 
                 Text(
                     text = "${state.progressPercentage}%",
+                    color = colors.primary,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.primary
+                    fontWeight = FontWeight.Bold
                 )
             }
 
-            Box(
+            LinearProgressIndicator(
+                progress = { state.planProgress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(9.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(colors.surfaceVariant)
-            ) {
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(state.planProgress)
-                        .fillMaxHeight()
-                        .background(colors.primary)
-                )
-            }
+                    .clip(RoundedCornerShape(8.dp)),
+                color = colors.primary,
+                trackColor = colors.surfaceVariant
+            )
 
             Text(
                 text = state.planError
                     ?: if (state.totalSteps == 0)
                         "Todavía no tienes etapas registradas"
                     else
-                        "${state.completedSteps} de " +
-                                "${state.totalSteps} etapas completadas",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant
+                        "${state.completedSteps} de ${state.totalSteps} etapas completadas",
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
             )
 
-            TextButton(
-                onClick = onPlanClick
-            ) {
+            TextButton(onClick = onPlanClick) {
                 Text("Ver mi tratamiento")
             }
         }
@@ -437,17 +479,28 @@ private fun HomeActionCard(
     modifier: Modifier,
     onClick: () -> Unit
 ) {
+
     MainCard(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 128.dp)
+        modifier = modifier.heightIn(min = 120.dp)
     ) {
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(
+                    if (
+                        title == "Mi tratamiento" ||
+                        title == "Mis cuidados"
+                    ) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
+                    RoundedCornerShape(16.dp)
+                )
                 .padding(14.dp),
-            verticalArrangement =
-                Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
             Text(
@@ -458,7 +511,9 @@ private fun HomeActionCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
 
             Text(
@@ -468,4 +523,26 @@ private fun HomeActionCard(
             )
         }
     }
+}
+
+private fun formatAppointmentDate(date: String): String {
+
+    val parts = date.split("-")
+
+    if (parts.size != 3) return date
+
+    val month = parts[1].toIntOrNull() ?: return date
+
+    val months = listOf(
+        "Ene", "Feb", "Mar", "Abr",
+        "May", "Jun", "Jul", "Ago",
+        "Sep", "Oct", "Nov", "Dic"
+    )
+
+    if (month !in 1..12) return date
+
+    val day = parts[2].toIntOrNull()?.toString()
+        ?: parts[2]
+
+    return "$day ${months[month - 1]}"
 }
